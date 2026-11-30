@@ -11,6 +11,8 @@
  * - localStorage 容量不足时自动清理最旧的非关键数据（降级策略）
  */
 
+import { simpleHash } from './auth'
+
 // ─── 常量 ────────────────────────────────────────────────────
 const GUEST_PREFIX = 'kaoyan_helper_'
 const USER_PREFIX = 'kaoyan_user_'
@@ -328,16 +330,6 @@ interface AccountInfo {
   username: string
   passwordHash: string
   createdAt: string
-}
-
-function simpleHash(str: string): string {
-  let hash = 0
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i)
-    hash = ((hash << 5) - hash) + char
-    hash = hash & hash
-  }
-  return Math.abs(hash).toString(36)
 }
 
 function getAccounts(): AccountInfo[] {
