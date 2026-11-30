@@ -1,3 +1,4 @@
+import { nativeApi } from '../platform/api'
 import { ref, computed } from 'vue'
 import { getGlobalStorage, setGlobalStorage, removeGlobalStorage } from '@/utils/storage'
 
@@ -125,7 +126,7 @@ export function applyCustomBg(url: string | null): void {
 /** 初始化自定义背景：优先读取本地记忆，并向主进程核实文件是否仍存在 */
 export async function initCustomBg(): Promise<void> {
   const url = getGlobalStorage<string | null>(BG_CUSTOM_KEY, null)
-  const api = (window as unknown as { electronAPI?: { getCustomBg?: () => Promise<{ enabled: boolean }> } }).electronAPI
+  const api = nativeApi
   if (api?.getCustomBg) {
     try {
       const res = await api.getCustomBg()

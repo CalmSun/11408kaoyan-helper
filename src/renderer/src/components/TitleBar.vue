@@ -324,8 +324,8 @@
         </div>
       </el-popover>
 
-      <!-- 自建窗口控制按钮 -->
-      <div class="win-controls">
+      <!-- 自建窗口控制按钮（P1 跨平台：非桌面壳或无窗口控制能力时不渲染） -->
+      <div class="win-controls" v-if="platform.capabilities.windowControls">
         <button class="win-btn" title="最小化" @click="minimize">
           <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="4.5" width="8" height="1" rx="0.5" fill="currentColor"/></svg>
         </button>
@@ -342,6 +342,8 @@
 </template>
 
 <script setup lang="ts">
+import { nativeApi } from '../platform/api'
+import platform from '../platform'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMainStore } from '@/stores'
@@ -526,7 +528,7 @@ async function handlePickFolder() {
   if (count > 0) {
     music.play()
     ElMessage.success(`已加载文件夹中的 ${count} 首音乐`)
-  } else if (!window.electronAPI?.pickMusicFolder) {
+  } else if (!nativeApi?.pickMusicFolder) {
     // 浏览器环境不支持文件夹选择，降级为多选文件
     ElMessage.warning('当前环境不支持选择文件夹，请改用选择文件')
     await handlePickFiles()
@@ -542,16 +544,16 @@ async function handlePickFiles() {
 }
 
 function minimize() {
-  window.electronAPI?.windowMinimize()
+  nativeApi?.windowMinimize()
 }
 
 function toggleMaximize() {
-  window.electronAPI?.windowToggleMaximize()
+  nativeApi?.windowToggleMaximize()
   isMaximized.value = !isMaximized.value
 }
 
 function close() {
-  window.electronAPI?.windowCloseToTray()
+  nativeApi?.windowCloseToTray()
 }
 
 function handleToggleTheme() {
@@ -624,7 +626,7 @@ async function handleNeteaseLogout() {
 
 // v2.9.2：打开默认浏览器（默认 Bing 搜索，便于实时查资料）
 async function openBrowser() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (api?.openExternalUrl) {
     const res = await api.openExternalUrl('https://www.bing.com')
     if (!res.success) {

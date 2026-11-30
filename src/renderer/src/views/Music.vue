@@ -736,6 +736,7 @@
 </template>
 
 <script setup lang="ts">
+import { nativeApi } from '../platform/api'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useMusicStore } from '@/stores/music'
 import {
@@ -1267,7 +1268,7 @@ onMounted(() => {
     music.fetchSongComments(track.id, 1, 20, 1)
   }
   // v3.6.3：云盘上传/下载进度
-  const api = (window as any).electronAPI
+  const api = nativeApi
   api?.onCloudUploadProgress?.((p: { current: number; total: number; fileName: string; status: string }) => {
     cloudOpStatus.value = `上传 ${p.current}/${p.total} ${p.fileName}：${p.status}`
   })

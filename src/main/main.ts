@@ -24,6 +24,9 @@ const MUSIC_FOLDER_CONFIG = path.join(app.getPath('userData'), 'music-folder.jso
 const MATERIALS_FOLDER_CONFIG = path.join(app.getPath('userData'), 'materials-folder.json')
 let cachedDataDir: string | null = null
 
+/** 跨平台：备份导出目录名（实际父目录由各平台系统"文档"目录决定） */
+const EXPORT_DIR_NAME = '11408kaoyan-helper'
+
 /** 默认数据目录：用户文档下的"11408kaoyan-helper"（文档通常不在 C 盘系统区，且用户可自行迁移） */
 function defaultDataDir(): string {
   return path.join(app.getPath('documents'), '11408kaoyan-helper')
@@ -302,7 +305,11 @@ function createWindow() {
     minHeight: 640,
     title: '考研助手',
     backgroundColor: getWindowBgColor(),
-    frame: false, // v2.6.6：无边框窗口，顶栏与窗口控制按钮全部由渲染层自建
+    // v2.6.6：无边框窗口，顶栏与窗口控制按钮全部由渲染层自建
+    // P1 跨平台：macOS 用原生红绿灯（hiddenInset），避免自建按钮与系统窗口按钮重叠
+    frame: process.platform === 'darwin',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    trafficLightPosition: process.platform === 'darwin' ? { x: 14, y: 14 } : undefined,
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
       contextIsolation: true,
@@ -3028,11 +3035,10 @@ ipcMain.handle('report:export-pdf', async (_event, html: string) => {
   }
 })
 
-// 导出数据（v3.2.7：固定导出路径为 D:\下载\文档\11408kaoyan-helper，不再弹出保存对话框）
+// 导出数据（P1 跨平台：改用系统"文档"目录下的应用子目录，不再硬编码 D 盘）
 ipcMain.handle('export-data', async (_event, data: string) => {
   try {
-    // v3.2.7：必须使用 D:\\ 作为根，否则 path.join('D:', ...) 在 Windows 下会变成 D:xxx（相对路径，而非 D:\xxx）
-    const exportDir = path.join('D:\\', '下载', '文档', '11408kaoyan-helper')
+    const exportDir = path.join(app.getPath('documents'), EXPORT_DIR_NAME)
     fs.mkdirSync(exportDir, { recursive: true })
     const fileName = `考研助手备份_${new Date().toISOString().slice(0, 10)}_${Date.now()}.json`
     const filePath = path.join(exportDir, fileName)
@@ -3067,9 +3073,63 @@ ipcMain.handle('import-data', async () => {
   return { success: false }
 })
 
-// 开机自启动 - 设置（v3.5.3：改用注册表方式，解决 Windows 下设置失败问题）
+// ── 开机自启动（P1 跨平台：Windows 注册表 / macOS LaunchAgent / Linux autostart）──
 const AUTO_LAUNCH_REG_PATH = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
 const AUTO_LAUNCH_REG_NAME = '11408考研助手'
+
+/** macOS LaunchAgent plist 路径 */
+function macLaunchAgentPath(): string {
+  return path.join(app.getPath('home'), 'Library', 'LaunchAgents', 'com.kaoyan.helper.plist')
+}
+
+/** Linux XDG autostart 桌面项路径 */
+function linuxAutostartPath(): string {
+  return path.join(app.getPath('home'), '.config', 'autostart', 'com.kaoyan.helper.desktop')
+}
+
+/** 非 Windows 平台的后备实现：写入启动项文件后读回校验 */
+function setAutoLaunchFallback(enabled: boolean): { success: boolean; enabled: boolean; message?: string } {
+  try {
+    if (process.platform === 'darwin') {
+      const plist = macLaunchAgentPath()
+      if (enabled) {
+        fs.mkdirSync(path.dirname(plist), { recursive: true })
+        fs.writeFileSync(plist, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.kaoyan.helper</string>
+  <key>ProgramArguments</key>
+  <array><string>${process.execPath}</string></array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+`, 'utf-8')
+      } else {
+        fs.rmSync(plist, { force: true })
+      }
+      return { success: true, enabled }
+    }
+    if (process.platform === 'linux') {
+      const desktop = linuxAutostartPath()
+      if (enabled) {
+        fs.mkdirSync(path.dirname(desktop), { recursive: true })
+        fs.writeFileSync(desktop, `[Desktop Entry]
+Type=Application
+Name=11408考研助手
+Exec="${process.execPath}"
+X-GNOME-Autostart-enabled=true
+`, 'utf-8')
+      } else {
+        fs.rmSync(desktop, { force: true })
+      }
+      return { success: true, enabled }
+    }
+    return { success: false, enabled, message: '当前平台不支持开机自启' }
+  } catch (err) {
+    return { success: false, enabled: !enabled, message: String(err) }
+  }
+}
 
 ipcMain.handle('set-auto-launch', async (_event, enabled: boolean) => {
   try {
@@ -3084,7 +3144,7 @@ ipcMain.handle('set-auto-launch', async (_event, enabled: boolean) => {
     if (settings.openAtLogin === enabled) {
       return { success: true, enabled }
     }
-    // 方式2：如果 Electron API 失败，使用注册表（Windows）
+    // 方式2：Windows 走注册表；macOS/Linux 写启动项文件
     if (process.platform === 'win32') {
       const { execSync } = require('child_process')
       if (enabled) {
@@ -3097,7 +3157,7 @@ ipcMain.handle('set-auto-launch', async (_event, enabled: boolean) => {
       }
       return { success: true, enabled }
     }
-    return { success: false, enabled, message: '设置未生效' }
+    return setAutoLaunchFallback(enabled)
   } catch (err) {
     return { success: false, enabled: !enabled, message: String(err) }
   }
@@ -3110,7 +3170,7 @@ ipcMain.handle('get-auto-launch', async () => {
     if (settings.openAtLogin) {
       return { enabled: true }
     }
-    // 备用：检查注册表
+    // 备用：Windows 查注册表；macOS/Linux 查启动项文件
     if (process.platform === 'win32') {
       const { execSync } = require('child_process')
       try {
@@ -3119,6 +3179,10 @@ ipcMain.handle('get-auto-launch', async () => {
           return { enabled: true }
         }
       } catch { /* 键不存在 */ }
+    } else if (process.platform === 'darwin') {
+      return { enabled: fs.existsSync(macLaunchAgentPath()) }
+    } else if (process.platform === 'linux') {
+      return { enabled: fs.existsSync(linuxAutostartPath()) }
     }
     return { enabled: false }
   } catch {

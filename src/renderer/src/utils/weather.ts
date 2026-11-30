@@ -1,3 +1,4 @@
+import { nativeApi } from '../platform/api'
 import { ref } from 'vue'
 import { getGlobalStorage, setGlobalStorage } from '@/utils/storage'
 
@@ -106,7 +107,7 @@ export async function fetchWeather(opts?: { force?: boolean }): Promise<void> {
   }
   weatherLoading.value = true
   try {
-    const api = window.electronAPI
+    const api = nativeApi
     if (api?.weatherCurrent) {
       const res = await api.weatherCurrent(weatherCity.value.id)
       if (res.success && res.data) {
@@ -165,7 +166,7 @@ export async function setCity(city: WeatherCity): Promise<void> {
 
 /** 按名称搜索国内城市（v2.8.0） */
 export async function searchCities(name: string): Promise<{ id: string; name: string; province: string }[]> {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.weatherSearch) return []
   try {
     const res = await api.weatherSearch(name)

@@ -1,3 +1,4 @@
+import { nativeApi } from '../platform/api'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { getStorage, setStorage } from '@/utils/storage'
@@ -105,7 +106,7 @@ export const useMusicStore = defineStore('music', () => {
 
   // v2.8.2：启动时自动恢复上次选择的音乐文件夹
   async function restoreMusicFolder(): Promise<number> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.restoreMusicFolder) return 0
     let files: { name: string; url: string }[] = []
     try {
@@ -119,16 +120,16 @@ export const useMusicStore = defineStore('music', () => {
     return files.length
   }
 
-  if (typeof window !== 'undefined' && window.electronAPI?.restoreMusicFolder) {
+  if (typeof window !== 'undefined') {
     restoreMusicFolder()
   }
 
   // v3.6.8：绑定托盘菜单音乐指令 + 恢复桌面歌词窗（用户上次开启过）
-  if (typeof window !== 'undefined' && window.electronAPI) {
+  if (typeof window !== 'undefined' && nativeApi) {
     bindTrayMusicCommands()
     syncTrayMusic()
     if (desktopLyrics.value) {
-      window.electronAPI.setDesktopLyrics?.(true).catch(() => { /* ignore */ })
+      nativeApi.setDesktopLyrics?.(true).catch(() => { /* ignore */ })
     }
   }
 
@@ -160,7 +161,7 @@ export const useMusicStore = defineStore('music', () => {
     isRefreshingUrl = true
     urlRefreshRetryCount++
     try {
-      const api = window.electronAPI
+      const api = nativeApi
       if (api?.neteaseSongUrl) {
         const res = await api.neteaseSongUrl([track.id], qualityLevel.value)
         const urlInfo = res.urls?.find(u => u.id === track.id)
@@ -406,7 +407,7 @@ export const useMusicStore = defineStore('music', () => {
 
     // v2.9.0：在线曲目走网易云歌词接口
     if (track.source === 'online' && track.id) {
-      const api = window.electronAPI
+      const api = nativeApi
       if (api?.neteaseLyric) {
         try {
           const res = await api.neteaseLyric(track.id)
@@ -427,7 +428,7 @@ export const useMusicStore = defineStore('music', () => {
     }
 
     // 本地曲目：读取同目录 .lrc 文件
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.readLyric) {
       lyricLines.value = []
       currentLyricIndex.value = -1
@@ -473,7 +474,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 把当前歌词行推给桌面歌词窗；无变化时直接返回（由 updateLyricIndex 保证只在换行时调用） */
   function pushDesktopLyric(force = false) {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.sendLyricLine) return
     if (!desktopLyrics.value) return
     if (force) lastDesktopPeer = null
@@ -512,7 +513,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 开启/关闭桌面歌词窗 */
   async function toggleDesktopLyrics(): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.setDesktopLyrics) return
     const next = !desktopLyrics.value
     desktopLyrics.value = next
@@ -527,7 +528,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 同步托盘菜单摘要：仅在状态变化时调用，避免频繁重建菜单 */
   function syncTrayMusic() {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.syncTrayMusic) return
     api.syncTrayMusic({
       hasTrack: !!currentTrack.value,
@@ -569,7 +570,7 @@ export const useMusicStore = defineStore('music', () => {
   }
 
   async function pickFolder(): Promise<number> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.pickMusicFolder) return 0
     let files: { name: string; url: string }[] = []
     try {
@@ -609,7 +610,7 @@ export const useMusicStore = defineStore('music', () => {
         isRefreshingUrl = true
         urlRefreshRetryCount++
         try {
-          const api = window.electronAPI
+          const api = nativeApi
           if (api?.neteaseSongUrl) {
             const res = await api.neteaseSongUrl([track.id], qualityLevel.value)
             const urlInfo = res.urls?.find(u => u.id === track.id)
@@ -697,7 +698,7 @@ export const useMusicStore = defineStore('music', () => {
    * 在 store 初始化末尾注册一次监听；指令只是转调已有动作，不改变原有逻辑。
    */
   function bindTrayMusicCommands(): void {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.onTrayMusicCommand) return
     api.onTrayMusicCommand((command: string) => {
       switch (command) {
@@ -761,7 +762,7 @@ export const useMusicStore = defineStore('music', () => {
   // ── v2.9.0：网易云在线搜索与播放 ──
 
   async function searchOnline(keyword: string, limit = 30): Promise<number> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseSearch) return 0
     searchLoading.value = true
     searchKeyword.value = keyword
@@ -783,7 +784,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 播放网易云在线歌曲：获取播放URL后加入播放列表并立即播放 */
   async function playOnlineSong(song: NetEaseSong): Promise<boolean> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseSongUrl) return false
     try {
       const res = await api.neteaseSongUrl([song.id], qualityLevel.value)
@@ -812,7 +813,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 将网易云歌曲加入播放列表（不立即播放） */
   async function addOnlineSong(song: NetEaseSong): Promise<boolean> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseSongUrl) return false
     try {
       const res = await api.neteaseSongUrl([song.id], qualityLevel.value)
@@ -873,7 +874,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 检查网易云登录状态 */
   async function checkLoginStatus(): Promise<boolean> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseLoginStatus) return false
     try {
       const res = await api.neteaseLoginStatus()
@@ -894,7 +895,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** v3.1.0：通过 Cookie 字符串登录网易云（用户从浏览器复制 Cookie 粘贴） */
   async function setNeteaseCookie(cookie: string): Promise<{ success: boolean; message: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseSetCookie) return { success: false, message: 'API 不可用' }
     try {
       const res = await api.neteaseSetCookie(cookie)
@@ -920,7 +921,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** v3.1.9：手机号登录 */
   async function loginPhone(phone: string, password: string, countrycode = '86'): Promise<{ success: boolean; message: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseLoginPhone) return { success: false, message: 'API 不可用' }
     try {
       const res = await api.neteaseLoginPhone(phone, password, countrycode)
@@ -946,7 +947,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** v3.0.0：获取二维码登录 key + 二维码图片（新版 API 直接返回 base64 图片） */
   async function getQrKey(): Promise<{ key: string; qrimg: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseQrKey) return { key: '', qrimg: '' }
     try {
       const res = await api.neteaseQrKey()
@@ -962,7 +963,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 检查二维码登录状态 */
   async function checkQrLogin(): Promise<number> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseQrCheck || !qrKey.value) return 0
     try {
       const res = await api.neteaseQrCheck(qrKey.value)
@@ -981,7 +982,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 退出网易云登录 */
   async function logoutNetease(): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (api?.neteaseLogout) {
       try { await api.neteaseLogout() } catch { /* ignore */ }
     }
@@ -1002,7 +1003,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 获取用户歌单列表 */
   async function fetchUserPlaylists(): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseUserPlaylist || !neteaseUser.value) return
     try {
       const res = await api.neteaseUserPlaylist(neteaseUser.value.id, 100, 0)
@@ -1014,7 +1015,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 获取歌单详情（歌曲列表） */
   async function fetchPlaylistDetail(id: number): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteasePlaylistDetail) return
     playlistLoading.value = true
     try {
@@ -1034,7 +1035,7 @@ export const useMusicStore = defineStore('music', () => {
    */
   async function playPlaylist(tracks: NetEasePlaylistTrack[]): Promise<void> {
     if (!tracks.length) return
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseSongUrl) return
     try {
       // 批量获取播放地址（每次最多 20 首）
@@ -1078,7 +1079,7 @@ export const useMusicStore = defineStore('music', () => {
   /** 将歌单添加到播放队列末尾 */
   async function addPlaylistToQueue(tracks: NetEasePlaylistTrack[]): Promise<void> {
     if (!tracks.length) return
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseSongUrl) return
     try {
       for (let i = 0; i < tracks.length; i += 20) {
@@ -1115,7 +1116,7 @@ export const useMusicStore = defineStore('music', () => {
   const hotSearchLoading = ref(false)
 
   async function fetchHotSearch(): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseHotSearch) return
     hotSearchLoading.value = true
     try {
@@ -1146,7 +1147,7 @@ export const useMusicStore = defineStore('music', () => {
 
   // v3.2.3：云盘全量加载——首页拿到 count 后循环拉取剩余分页，逐页累加展示
   async function fetchCloudDrive(pageSize = 100, pageNo = 0): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseCloudDrive) return
     cloudDriveLoading.value = true
     try {
@@ -1195,7 +1196,7 @@ export const useMusicStore = defineStore('music', () => {
   const toplistDetailLoading = ref(false)
 
   async function fetchToplist(): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseToplist) return
     toplistLoading.value = true
     try {
@@ -1208,7 +1209,7 @@ export const useMusicStore = defineStore('music', () => {
   }
 
   async function fetchToplistDetail(id: number): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseToplistDetail) return
     toplistDetailLoading.value = true
     try {
@@ -1254,7 +1255,7 @@ export const useMusicStore = defineStore('music', () => {
   const userAccountLoading = ref(false)
 
   async function fetchUserDetail(uid: number): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseUserDetail) return
     userDetailLoading.value = true
     try {
@@ -1268,7 +1269,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 获取当前登录用户账号信息 */
   async function fetchUserAccount(): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseUserAccount) return
     userAccountLoading.value = true
     try {
@@ -1303,7 +1304,7 @@ export const useMusicStore = defineStore('music', () => {
    *  - 拉取后重建 likedSongIds 触发列表项与卡片响应式刷新
    */
   async function fetchLikelist(force = false): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseLikelist) return
     if (likelistLoaded && !force) return
     try {
@@ -1331,7 +1332,7 @@ export const useMusicStore = defineStore('music', () => {
    *  v3.2.6：乐观更新——点击立即更新本地 UI，API 失败自动回滚
    */
   async function toggleLikeSong(songId: number, currentState?: boolean): Promise<boolean> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseLike || !songId) return false
     if (likingSongId.value === songId) return false // 防重复
     likingSongId.value = songId
@@ -1411,7 +1412,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 获取歌曲评论（含热门评论） */
   async function fetchSongComments(songId: number, pageNo = 1, pageSize = 20, sortType = 1): Promise<void> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseComments || !songId) return
     commentsLoading.value = true
     currentCommentSongId.value = songId
@@ -1463,7 +1464,7 @@ export const useMusicStore = defineStore('music', () => {
    *  v3.2.6：乐观更新——点击立即变更 UI 状态，失败自动回滚
    */
   async function toggleCommentLike(commentId: number, currentLiked: boolean): Promise<boolean> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseCommentLike) return false
     const songId = currentCommentSongId.value
     if (!songId || !commentId) return false
@@ -1540,7 +1541,7 @@ export const useMusicStore = defineStore('music', () => {
    * 6. 批量获取播放地址并替换播放列表
    */
   async function startHeartbeatMode(): Promise<{ success: boolean; message: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseSongUrl || !api?.neteasePlaylistDetail) {
       return { success: false, message: '网易云 API 不可用' }
     }
@@ -1645,7 +1646,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 获取歌曲下载URL（支持指定音质等级） */
   async function downloadSongUrl(songId: number, level?: string): Promise<{ success: boolean; url?: string; level?: string; size?: number; type?: string; message?: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseDownloadUrl) return { success: false, message: 'API 不可用' }
     try {
       const res = await api.neteaseDownloadUrl(songId, level || qualityLevel.value)
@@ -1657,7 +1658,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 主进程下载歌曲（控制文件名） */
   async function downloadSong(songId: number, artist: string, name: string, level?: string): Promise<{ success: boolean; filePath?: string; lyricPath?: string; level?: string; size?: number; type?: string; message?: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseDownloadSong) return { success: false, message: 'API 不可用' }
     try {
       const res = await api.neteaseDownloadSong(songId, artist, name, level || qualityLevel.value)
@@ -1671,7 +1672,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 云盘本地上传：选择本地音频文件上传到网易云云盘 */
   async function cloudUploadFiles(): Promise<{ success: boolean; canceled?: boolean; total?: number; successCount?: number; failCount?: number; failed?: string[]; message?: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseCloudUploadFiles) return { success: false, message: 'API 不可用' }
     try {
       return await api.neteaseCloudUploadFiles()
@@ -1682,7 +1683,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 批量下载：所选歌曲一键下载到选定目录（音频 + 同目录 .lrc） */
   async function batchDownloadSongs(songs: { id: number; name: string; artist: string }[]): Promise<{ success: boolean; canceled?: boolean; total?: number; successCount?: number; failCount?: number; failed?: { id: number; name: string }[]; dir?: string; message?: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseBatchDownload) return { success: false, message: 'API 不可用' }
     try {
       return await api.neteaseBatchDownload(songs)
@@ -1693,7 +1694,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 获取歌曲歌词 */
   async function getSongLyric(songId: number): Promise<{ success: boolean; lyric?: string; message?: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseLyric) return { success: false, message: 'API 不可用' }
     try {
       const res = await api.neteaseLyric(songId)
@@ -1710,7 +1711,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 批量快传歌曲到云盘（通过歌曲ID获取文件信息后导入；songInfo 可选，提供真实名称用于导入） */
   async function quickUploadSongs(songInfos: Array<{ id: number; name?: string; artist?: string; album?: string }>, level?: string): Promise<{ success: boolean; message: string; results?: any[] }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseDownloadUrl || !api?.neteaseCloudUploadCheck || !api?.neteaseCloudSongImport || !api?.neteaseCloudSongMatch) {
       return { success: false, message: 'API 不可用' }
     }
@@ -1822,7 +1823,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 纠正云盘歌曲匹配（将云盘歌曲关联到正确的歌曲ID） */
   async function matchCloudSong(cloudSongId: number, targetSongId: number): Promise<{ success: boolean; message: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseCloudSongMatch) return { success: false, message: 'API 不可用' }
     try {
       const res = await api.neteaseCloudSongMatch(cloudSongId, targetSongId)
@@ -1834,7 +1835,7 @@ export const useMusicStore = defineStore('music', () => {
 
   /** 删除云盘歌曲 */
   async function deleteCloudSongs(songIds: number[]): Promise<{ success: boolean; message: string }> {
-    const api = window.electronAPI
+    const api = nativeApi
     if (!api?.neteaseCloudSongDelete) return { success: false, message: 'API 不可用' }
     try {
       const res = await api.neteaseCloudSongDelete(songIds)

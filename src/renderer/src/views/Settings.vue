@@ -419,6 +419,7 @@
 </template>
 
 <script setup lang="ts">
+import { nativeApi } from '../platform/api'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMainStore } from '@/stores'
@@ -474,14 +475,14 @@ const lyricCfg = ref<LyricWinConfig>({
 
 async function loadLyricConfig() {
   try {
-    const cfg = await window.electronAPI?.getLyricConfig?.()
+    const cfg = await nativeApi?.getLyricConfig?.()
     if (cfg) lyricCfg.value = cfg
   } catch { /* ignore */ }
 }
 
 async function patchLyricConfig(patch: Partial<LyricWinConfig>) {
   try {
-    const cfg = await window.electronAPI?.setLyricConfig?.(patch)
+    const cfg = await nativeApi?.setLyricConfig?.(patch)
     if (cfg) lyricCfg.value = cfg
   } catch { /* ignore */ }
 }
@@ -494,7 +495,7 @@ function handleDesktopLyricsChange(value: string | number | boolean) {
     musicStore.toggleDesktopLyrics()
   } else {
     // el-switch 已改 v-model，仍需让主进程窗口状态跟随后端
-    window.electronAPI?.setDesktopLyrics?.(want).catch(() => { /* ignore */ })
+    nativeApi?.setDesktopLyrics?.(want).catch(() => { /* ignore */ })
   }
 }
 function handleTopLyricsChange(value: string | number | boolean) {
@@ -557,7 +558,7 @@ const latestVersion = ref<string | null>(null)
 const downloadProgress = ref(-1)
 
 function openGithub() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (api?.openGithub) {
     api.openGithub()
   } else {
@@ -566,7 +567,7 @@ function openGithub() {
 }
 
 async function handleCheckUpdate() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.checkUpdate) {
     ElMessage.warning('当前环境（浏览器）不支持在线更新，请访问项目主页获取最新版本')
     return
@@ -589,7 +590,7 @@ async function handleCheckUpdate() {
 }
 
 async function handleDownloadUpdate() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.downloadUpdate) return
   downloadingUpdate.value = true
   downloadProgress.value = 0
@@ -608,11 +609,11 @@ async function handleDownloadUpdate() {
 }
 
 function handleInstallUpdate() {
-  window.electronAPI?.installUpdate()
+  nativeApi?.installUpdate()
 }
 
 // 注册更新事件（主进程推送）
-window.electronAPI?.onUpdateEvent((channel, payload) => {
+nativeApi?.onUpdateEvent((channel, payload) => {
   switch (channel) {
     case 'update:available': {
       updateAvailable.value = true
@@ -647,7 +648,7 @@ const customBgOn = ref(false)
 const bgBusy = ref(false)
 
 async function refreshCustomBgState() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (api?.getCustomBg) {
     try {
       customBgOn.value = (await api.getCustomBg()).enabled
@@ -658,7 +659,7 @@ async function refreshCustomBgState() {
 }
 
 async function chooseCustomBg() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.setCustomBg) {
     ElMessage.warning('当前环境不支持自定义背景')
     return
@@ -678,7 +679,7 @@ async function chooseCustomBg() {
 }
 
 async function resetCustomBg() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.clearCustomBg) return
   bgBusy.value = true
   try {
@@ -700,9 +701,9 @@ onMounted(() => {
 const autoLaunch = ref(false)
 
 async function loadAutoLaunch() {
-  if ((window as any).electronAPI?.getAutoLaunch) {
+  if (nativeApi?.getAutoLaunch) {
     try {
-      const res = await (window as any).electronAPI.getAutoLaunch()
+      const res = await nativeApi.getAutoLaunch()
       autoLaunch.value = res.enabled
     } catch (e) {
       console.error('读取开机自启状态失败:', e)
@@ -711,9 +712,9 @@ async function loadAutoLaunch() {
 }
 
 async function toggleAutoLaunch(enabled: boolean) {
-  if ((window as any).electronAPI?.setAutoLaunch) {
+  if (nativeApi?.setAutoLaunch) {
     try {
-      await (window as any).electronAPI.setAutoLaunch(enabled)
+      await nativeApi.setAutoLaunch(enabled)
       ElMessage.success(enabled ? '已开启开机自启动' : '已关闭开机自启动')
     } catch (e) {
       console.error('设置开机自启失败:', e)
@@ -789,9 +790,9 @@ async function exportData() {
   const data = exportAllData()
   
   // 优先使用 Electron 的文件对话框
-  if ((window as any).electronAPI?.exportData) {
+  if (nativeApi?.exportData) {
     try {
-      const result = await (window as any).electronAPI.exportData(data)
+      const result = await nativeApi.exportData(data)
       if (result.success) {
         ElMessage.success('数据导出成功！')
         return
@@ -814,11 +815,11 @@ async function exportData() {
 
 async function importData() {
   // 优先使用 Electron 的文件对话框
-  if ((window as any).electronAPI?.importData) {
+  if (nativeApi?.importData) {
     try {
-      const result = await (window as any).electronAPI.importData()
+      const result = await nativeApi.importData()
       if (result.success) {
-        confirmImport(result.data)
+        confirmImport(result.data ?? '')
         return
       }
     } catch (e) {

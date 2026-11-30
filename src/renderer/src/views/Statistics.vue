@@ -114,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import { nativeApi } from '../platform/api'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useMainStore } from '@/stores'
 import { isDark } from '@/utils/theme'
@@ -510,7 +511,7 @@ ${pomodoroImg ? `<img src="${pomodoroImg}"/>` : ''}
 }
 
 async function exportReport() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.exportReportPdf) {
     ElMessage.warning('当前环境（浏览器）不支持导出 PDF，请在桌面应用中使用')
     return

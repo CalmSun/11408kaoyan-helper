@@ -40,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+import { nativeApi } from './platform/api'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMainStore } from '@/stores'
@@ -70,7 +71,7 @@ const showMiniPomodoro = computed(() => !isLoginPage.value && !isPomodoroPage.va
 // v2.8.0：强制全屏改为开启即生效（与番茄钟运行状态解耦）：
 // 开关打开立即进入全屏隐藏系统任务栏，关闭立即退出
 watch(() => store.pomodoroSettings.forceFullscreen, (on) => {
-  window.electronAPI?.setFullscreen(on)
+  nativeApi?.setFullscreen(on)
 }, { immediate: true })
 
 function handleCollapseChange(collapsed: boolean) {

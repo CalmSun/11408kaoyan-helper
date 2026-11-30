@@ -1,3 +1,4 @@
+import { nativeApi } from '../platform/api'
 import { ref } from 'vue'
 import { exportAllData } from '@/utils/storage'
 
@@ -25,7 +26,7 @@ function loadSyncEnabled(): boolean {
 
 /** 加载当前数据目录路径 */
 export async function loadDataDir(): Promise<void> {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.getDataDir) return
   try {
     const res = await api.getDataDir()
@@ -37,7 +38,7 @@ export async function loadDataDir(): Promise<void> {
 
 /** 选择新的数据目录（主进程弹目录对话框并迁移已有文件） */
 export async function changeDataDir(): Promise<{ ok: boolean; message?: string }> {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.setDataDir) {
     return { ok: false, message: '当前环境不支持自定义数据目录' }
   }
@@ -59,7 +60,7 @@ export async function changeDataDir(): Promise<{ ok: boolean; message?: string }
 /** 在资源管理器中打开数据目录 */
 export async function openDataDir(): Promise<void> {
   try {
-    await window.electronAPI?.openDataDir()
+    await nativeApi?.openDataDir()
   } catch {
     // 忽略
   }
@@ -67,7 +68,7 @@ export async function openDataDir(): Promise<void> {
 
 /** 立即将全量数据快照写入数据目录 */
 export async function syncOnce(): Promise<boolean> {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.syncDataToDir) return false
   try {
     const res = await api.syncDataToDir(exportAllData())

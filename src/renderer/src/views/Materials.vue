@@ -302,6 +302,7 @@
 </template>
 
 <script setup lang="ts">
+import { nativeApi } from '../platform/api'
 import { ref, computed, onMounted, onUnmounted, onActivated, onDeactivated, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
@@ -754,7 +755,7 @@ async function openDocumentViewer(file: MaterialNode) {
       //   服务不可用时回退 kaoyan-assets:// 自定义协议（保留为备用通道）。
       let pdfAssetsBase = 'kaoyan-assets://pdfjs/'
       try {
-        const base = await window.electronAPI?.getAssetsBaseUrl?.()
+        const base = await nativeApi?.getAssetsBaseUrl?.()
         if (base) pdfAssetsBase = base.endsWith('/') ? base : `${base}/`
       } catch { /* 回退自定义协议备用通道 */ }
       plugins = [mod.pdfPlugin({
@@ -1523,7 +1524,7 @@ function changeVolumeStep(step: number) {
 
 // ============ 文件夹操作 ============
 async function restoreFolder() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.restoreMaterialsFolder) return
   try {
     const res = await api.restoreMaterialsFolder()
@@ -1544,7 +1545,7 @@ function expandFirstLevel() {
 }
 
 async function pickFolder() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.pickMaterialsFolder) return
   try {
     const res = await api.pickMaterialsFolder()
@@ -1559,7 +1560,7 @@ async function pickFolder() {
 }
 
 async function refreshList() {
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.listMaterialsFiles) return
   try {
     const res = await api.listMaterialsFiles()
@@ -1643,7 +1644,7 @@ function restoreCurrentFile() {
 // v3.2.9：使用系统默认应用打开当前文件
 async function openExternal() {
   if (!currentFile.value?.url) return
-  const api = window.electronAPI
+  const api = nativeApi
   if (!api?.openMaterialsExternal) {
     ElMessage.warning('当前环境不支持此操作')
     return
