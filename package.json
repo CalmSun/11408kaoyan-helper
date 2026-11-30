@@ -14,9 +14,15 @@
     "electron:build": "npm run build && electron-builder",
     "electron:build:win": "npm run build && electron-builder --win",
     "electron:build:mac": "npm run build && electron-builder --mac",
-    "electron:build:linux": "npm run build && electron-builder --linux"
+    "electron:build:linux": "npm run build && electron-builder --linux",
+    "mobile:sync": "npm run build && cap sync android",
+    "mobile:add": "cap add android",
+    "mobile:open": "cap open android",
+    "mobile:build": "npm run build && cap sync android && cd android && gradlew.bat assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
     "@element-plus/icons-vue": "^2.3.1",
     "@open-file-viewer/core": "^0.1.40",
     "dayjs": "^1.11.10",
@@ -29,6 +35,7 @@
     "vue-router": "^4.2.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@types/node": "^20.10.0",
     "@vitejs/plugin-vue": "^5.0.0",
     "concurrently": "^8.2.0",

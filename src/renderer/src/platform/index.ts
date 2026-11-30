@@ -13,6 +13,7 @@
 
 import type { PlatformBridge } from './types'
 import { createElectronBridge } from './electron'
+import { createCapacitorBridge } from './capacitor'
 import { createWebBridge } from './web'
 
 export type {
@@ -39,7 +40,12 @@ export const platformKind: 'electron' | 'capacitor' | 'web' = isElectron
     ? 'capacitor'
     : 'web'
 
+/** 按运行时选择实现：桌面走 IPC，移动壳走 Capacitor 插件，纯浏览器走降级实现 */
 export const platform: PlatformBridge =
-  platformKind === 'electron' ? createElectronBridge() : createWebBridge()
+  platformKind === 'electron'
+    ? createElectronBridge()
+    : platformKind === 'capacitor'
+      ? createCapacitorBridge()
+      : createWebBridge()
 
 export default platform

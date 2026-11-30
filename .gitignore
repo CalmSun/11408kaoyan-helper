@@ -21,3 +21,13 @@ src/renderer/public/pdfjs/
 
 # 独立的油猴脚本项目（不属于考研助手仓库）
 rewards-auto/
+
+# ── Capacitor Android（P2）──
+# 构建产物与本地配置不入库；android/ 工程源码入库
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+# web 资源由 cap sync 从 dist/renderer 复制，不入库
+android/app/src/main/assets/public/
